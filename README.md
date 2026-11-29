@@ -1,6 +1,6 @@
 # AGI – Asistente Guía Interactivo
 
-Módulo de **usuarios y guías paso a paso** del proyecto AGI, una aplicación que acompaña a las personas adultas mayores en el uso básico del celular. Desde la versión 3.0 está construido con el framework **Spring Boot** y guarda la información en la base de datos MySQL `agi`.
+Módulo de **usuarios y guías paso a paso** del proyecto AGI, una aplicación que acompaña a las personas adultas mayores en el uso básico del celular. Desde la versión 3.0 está construido con el framework **Spring Boot** y guarda la información en la base de datos MySQL `agi`. Desde la versión 4.0, la aplicación que usa la persona adulta mayor tiene un **front-end en React**.
 
 Aprendiz: Andrea Nathaly Rey Castiblanco · SENA · Análisis y Desarrollo de Software · Ficha 3336213
 
@@ -12,10 +12,11 @@ Aprendiz: Andrea Nathaly Rey Castiblanco · SENA · Análisis y Desarrollo de So
 | 2.0 | `v2.0-web` | Aplicación web con servlets, JSP y formularios GET/POST en Tomcat | GA7-220501096-AA2-EV02 |
 | 3.0 | `v3.0-spring` | Spring Boot: web con Thymeleaf, Spring Data JPA, API REST y cliente móvil | GA7-220501096-AA3-EV01 |
 | 3.1 | `v3.1-pruebas` | 58 pruebas automatizadas (JUnit 5, Mockito, MockMvc) y casos de prueba documentados | GA7-220501096-AA3-EV02 |
+| 4.0 | `v4.0-react` | Front-end en React (Vite + React Router) y API REST de sesión | GA7-220501096-AA4-EV03 |
 
 Las versiones anteriores se conservan en sus etiquetas: `git checkout v2.0-web`.
 
-## Tecnologías (versión 3.0)
+## Tecnologías
 
 - Java 17 o superior (el equipo de desarrollo usa JDK 25)
 - Spring Boot 4.1 (Spring MVC, Spring Data JPA con Hibernate, Bean Validation)
@@ -23,7 +24,8 @@ Las versiones anteriores se conservan en sus etiquetas: `git checkout v2.0-web`.
 - Tomcat embebido (no hay que instalar Tomcat aparte)
 - MySQL Server 8.0 + MySQL Connector/J (lo descarga Maven)
 - Spring Security Crypto (BCrypt) para cifrar contraseñas
-- HTML, CSS y JavaScript para el cliente móvil
+- React 19, React Router 8 y Vite para el front-end (versión 4.0)
+- Node.js 22 o superior, solo para modificar el front-end
 - Maven Wrapper (`mvnw`), Visual Studio Code, Git y GitHub
 
 ## Estructura
@@ -33,6 +35,7 @@ AGI_Modulo_Usuarios/
 ├── pom.xml                         dependencias y configuración de Maven
 ├── mvnw, mvnw.cmd, .mvn/           Maven Wrapper (no hace falta instalar Maven)
 ├── config/db.properties.ejemplo    plantilla de conexión (copiar como db.properties)
+├── agi-frontend/                   código fuente del front-end en React (ver su README)
 ├── db/
 │   ├── agi_bd.sql                  crea la base agi con datos iniciales
 │   └── usuario_aplicacion.sql      cuenta de MySQL con permisos mínimos (opcional)
@@ -53,9 +56,10 @@ AGI_Modulo_Usuarios/
         ├── templates/              vistas Thymeleaf
         └── static/
             ├── css/estilos.css
-            └── app/                cliente móvil (index.html, app.css, app.js)
+            └── app/                front-end React ya compilado (lo genera npm run build)
 src/test/java/co/edu/sena/agi/      pruebas automatizadas (dto, servicio, controlador, api)
 docs/pruebas/casos_de_prueba.md     historias de usuario y casos de prueba ejecutados
+docs/frontend/recorrido_navegacion.md  pruebas de navegación del front-end React
 ```
 
 ## Cómo ejecutarlo
@@ -64,12 +68,13 @@ docs/pruebas/casos_de_prueba.md     historias de usuario y casos de prueba ejecu
 2. Copiar `config/db.properties.ejemplo` como `config/db.properties` y escribir el usuario y la clave de MySQL.
 3. En la terminal de VS Code, dentro del proyecto: `.\mvnw.cmd spring-boot:run` (en Linux o Mac: `./mvnw spring-boot:run`).
 4. Abrir `http://localhost:8080/agi/` e ingresar con `admin@agi.com` / `Agi2026*`.
+5. Front-end en React (versión 4.0): abrir `http://localhost:8080/agi/app/`. Ya viene compilado dentro del proyecto, así que no hace falta instalar Node.js para usarlo.
 
 Para generar el ejecutable independiente: `.\mvnw.cmd package` y luego `java -jar target\agi.jar`.
 
 ## Pruebas
 
-- Automatizadas: `.\mvnw.cmd test` ejecuta 58 pruebas con JUnit 5, Mockito y MockMvc. No necesitan MySQL: los repositorios se reemplazan por objetos simulados.
+- Automatizadas: `.\mvnw.cmd test` ejecuta 66 pruebas con JUnit 5, Mockito y MockMvc (58 de la versión 3.1 y 8 de la API de sesión de la versión 4.0). No necesitan MySQL: los repositorios se reemplazan por objetos simulados.
 - Funcionales y de validación: 47 casos documentados en `docs/pruebas/casos_de_prueba.md`, con las historias de usuario y sus criterios de aceptación.
 
 ## Rutas de la aplicación web
@@ -98,7 +103,7 @@ Para generar el ejecutable independiente: `.\mvnw.cmd package` y luego `java -ja
 | `/guias/{id}/pasos/{idPaso}` | POST | Actualizar paso |
 | `/guias/{id}/pasos/{idPaso}/eliminar` | POST | Eliminar paso |
 
-## API REST (la consume el cliente móvil)
+## API REST (la consume el front-end en React)
 
 | URL | Respuesta |
 |---|---|
@@ -106,5 +111,19 @@ Para generar el ejecutable independiente: `.\mvnw.cmd package` y luego `java -ja
 | `GET /agi/api/guias` | Catálogo de guías con el total de pasos |
 | `GET /agi/api/guias?categoria=N` | Guías de una categoría |
 | `GET /agi/api/guias/{id}` | Guía con sus pasos en orden (404 si no existe) |
+| `POST /agi/api/autenticacion/ingresar` | Inicia sesión con `{correo, contrasena}` (401 si no coinciden) |
+| `POST /agi/api/autenticacion/registro` | Crea una cuenta (400 con los errores de cada campo) |
+| `GET /agi/api/autenticacion/sesion` | Usuario conectado (401 si no hay sesión) |
+| `POST /agi/api/autenticacion/salir` | Cierra la sesión (204) |
 
-Cliente móvil: `http://localhost:8080/agi/app/index.html`
+Los errores se responden con el formato estándar ProblemDetail (RFC 9457).
+
+## Front-end en React (versión 4.0)
+
+Pantallas en `http://localhost:8080/agi/app/`: inicio de sesión, crear cuenta, error de acceso, panel principal con filtro por categoría, guía paso a paso con barra de progreso y felicitación final. Las rutas internas (panel y guías) exigen haber iniciado sesión.
+
+El código fuente está en `agi-frontend/` (20 componentes y 5 módulos de lógica). Para modificarlo:
+
+1. `cd agi-frontend` y `npm install` (una sola vez).
+2. Con el back-end encendido, `npm run dev` y abrir `http://localhost:5173/agi/app/`.
+3. `npm run build` compila la versión final dentro de `src/main/resources/static/app`.
