@@ -1,0 +1,593 @@
+/* =============================================================
+   AGI - Asistente Guía Interactivo | Estilos del front-end React
+   Se conservan las clases, colores y medidas del prototipo aprobado
+   (evidencia GA5-220501095-AA1-EV07): botones de 49-52 px, letra de
+   15 a 27 px, foco visible y diseño móvil de 430 px de ancho.
+   ============================================================= */
+
+:root {
+  --color-primario: #3274f6;
+  --color-primario-oscuro: #1f61e5;
+  --color-texto: #303846;
+  --color-texto-suave: #4b5462;
+  --color-secundario: #9098a6;
+  --color-etiqueta: #3f4652;
+  --color-borde: #e0e3e8;
+  --color-fondo: #f3f4f6;
+  --color-superficie: #f7f8fa;
+  --color-exito: #1ba57f;
+  --color-exito-fondo: #e8f8f3;
+  --color-error: #a74747;
+  --color-error-fondo: #fff1f1;
+  --color-error-borde: #ffb1b1;
+  --foco: 0 0 0 3px rgba(50, 116, 246, 0.3);
+  --sombra: 0 10px 30px rgba(0, 0, 0, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--color-fondo);
+  font-family: Arial, Helvetica, sans-serif;
+  color: var(--color-texto);
+  line-height: 1.4;
+}
+
+/* ---------- Contenedores de pantalla ---------- */
+.pantalla {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 30px 24px;
+}
+
+.pantalla-centrada {
+  align-items: center;
+}
+
+.tarjeta-formulario,
+.tarjeta-app {
+  width: 100%;
+  max-width: 430px;
+  background-color: #ffffff;
+  border-radius: 18px;
+  box-shadow: var(--sombra);
+}
+
+.tarjeta-formulario {
+  padding: 45px 38px;
+}
+
+.tarjeta-app {
+  padding: 26px 24px 40px;
+  align-self: flex-start;
+}
+
+/* ---------- Encabezado de los formularios ---------- */
+.header {
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+.logo {
+  margin-bottom: 6px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.subtitle {
+  font-size: 17px;
+  color: var(--color-secundario);
+}
+
+/* ---------- Campos de formulario (CampoTexto) ---------- */
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 15px;
+  color: var(--color-etiqueta);
+}
+
+.form-control {
+  width: 100%;
+  height: 49px;
+  padding: 0 15px;
+  border: 1px solid var(--color-borde);
+  border-radius: 9px;
+  outline: none;
+  background-color: #ffffff;
+  font-size: 16px;
+  color: var(--color-texto);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-control::placeholder {
+  color: #a3aab5;
+}
+
+.form-control:hover {
+  border-color: #bfc5cf;
+}
+
+.form-control:focus {
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 3px rgba(50, 116, 246, 0.14);
+}
+
+.form-control-error,
+.form-control-error:hover {
+  border-color: #d95c5c;
+}
+
+.field-error {
+  margin-top: 6px;
+  font-size: 14px;
+  color: #b03a3a;
+}
+
+/* ---------- Botones (BotonApp) ---------- */
+.btn {
+  --color-boton: var(--color-primario);
+  --color-boton-hover: var(--color-primario-oscuro);
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 9px;
+  font-size: 17px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.btn-primario {
+  margin-top: 8px;
+  background-color: var(--color-boton);
+  color: #ffffff;
+}
+
+.btn-primario:hover:not(:disabled) {
+  background-color: var(--color-boton-hover);
+}
+
+.btn-secundario {
+  background-color: var(--color-superficie);
+  color: var(--color-texto-suave);
+  border: 1px solid var(--color-borde);
+}
+
+.btn-secundario:hover:not(:disabled) {
+  background-color: #eef0f3;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn:focus-visible,
+.link:focus-visible,
+.chip:focus-visible,
+.guide-card:focus-visible,
+.back-link:focus-visible,
+.link-salir:focus-visible {
+  outline: 3px solid rgba(50, 116, 246, 0.45);
+  outline-offset: 3px;
+}
+
+/* ---------- Enlaces ---------- */
+.link-row {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.link {
+  font-size: 15px;
+  color: var(--color-primario);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Mensajes (MensajeAlerta) ---------- */
+.alerta {
+  margin-bottom: 22px;
+  padding: 16px 18px;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.alerta-titulo {
+  margin-bottom: 6px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.alerta-exito {
+  border-left: 5px solid #22cfa0;
+  background-color: var(--color-exito-fondo);
+  color: var(--color-exito);
+}
+
+.alerta-error {
+  border: 2px solid var(--color-error-borde);
+  background-color: var(--color-error-fondo);
+  color: var(--color-error);
+}
+
+.alerta-info {
+  border-left: 5px solid var(--color-primario);
+  background-color: #eef4ff;
+  color: #2a4f9a;
+}
+
+/* ---------- Pantalla de error y página no encontrada ---------- */
+.tarjeta-error {
+  text-align: center;
+}
+
+.warning-icon {
+  display: block;
+  margin-bottom: 18px;
+  font-size: 58px;
+  line-height: 1;
+}
+
+.error-title {
+  margin-bottom: 18px;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.tarjeta-error .alerta {
+  margin-bottom: 36px;
+}
+
+.texto-ayuda {
+  margin-bottom: 30px;
+  font-size: 16px;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Barra superior (EncabezadoApp) ---------- */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background-color: var(--color-superficie);
+}
+
+.brand {
+  padding-left: 8px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.back-link,
+.link-salir {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 22px;
+  background-color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.back-link {
+  color: var(--color-primario);
+}
+
+.link-salir {
+  color: var(--color-texto-suave);
+}
+
+.link-salir:hover,
+.back-link:hover {
+  background-color: #eef0f3;
+}
+
+/* ---------- Panel principal ---------- */
+.welcome-title {
+  margin-bottom: 24px;
+  text-align: center;
+  font-size: 27px;
+  font-weight: 700;
+}
+
+.section-title {
+  margin-bottom: 13px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Filtro de categorías */
+.filtro-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #d1d5db;
+  border-radius: 22px;
+  background-color: var(--color-fondo);
+  color: var(--color-texto-suave);
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.chip:hover {
+  background-color: #e8eaee;
+}
+
+.chip-activo,
+.chip-activo:hover {
+  border-color: var(--color-primario);
+  background-color: var(--color-primario);
+  color: #ffffff;
+}
+
+/* Tarjetas de guía (TarjetaGuia) */
+.guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.guide-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 17px 16px;
+  border: none;
+  border-left: 5px solid;
+  border-radius: 9px;
+  background-color: var(--color-superficie);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.guide-card:hover:not(:disabled) {
+  background-color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+}
+
+.guide-card:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.guide-icon {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 23px;
+}
+
+.guide-text {
+  flex: 1;
+}
+
+.guide-name {
+  display: block;
+  margin-bottom: 5px;
+  color: #424a59;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.guide-info {
+  display: block;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.guide-arrow {
+  font-size: 28px;
+  line-height: 1;
+}
+
+/* ---------- Guía paso a paso ---------- */
+.guide-title {
+  margin-bottom: 20px;
+  text-align: center;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.step-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 15px;
+  color: #6b7280;
+}
+
+.progress-track {
+  height: 10px;
+  margin-bottom: 26px;
+  border-radius: 5px;
+  background-color: #eef0f3;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.3s ease;
+}
+
+.step-card {
+  margin-bottom: 30px;
+  padding: 30px 22px;
+  border: 1px solid #eef0f3;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.step-icon {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 46px;
+}
+
+.step-title {
+  margin-bottom: 14px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.step-instruction {
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--color-texto-suave);
+}
+
+.nav-buttons {
+  display: flex;
+  gap: 12px;
+}
+
+.nav-buttons .btn {
+  flex: 1;
+  margin-top: 0;
+}
+
+/* Felicitación al terminar */
+.felicitacion {
+  padding: 20px 4px;
+  text-align: center;
+}
+
+.felicitacion-icono {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+}
+
+.felicitacion-titulo {
+  margin-bottom: 12px;
+  font-size: 27px;
+  font-weight: 700;
+}
+
+.felicitacion-texto {
+  margin-bottom: 30px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Indicador de carga ---------- */
+.indicador-carga {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 28px 0;
+  font-size: 16px;
+  color: var(--color-texto-suave);
+}
+
+.indicador-giro {
+  width: 26px;
+  height: 26px;
+  border: 3px solid #dbe5fb;
+  border-top-color: var(--color-primario);
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Respeta a quienes desactivan las animaciones en su sistema */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- Celular: la tarjeta ocupa toda la pantalla ---------- */
+@media (max-width: 500px) {
+  body {
+    background-color: #ffffff;
+  }
+
+  .pantalla {
+    padding: 0;
+  }
+
+  .pantalla-centrada {
+    align-items: flex-start;
+  }
+
+  .tarjeta-formulario,
+  .tarjeta-app {
+    max-width: none;
+    min-height: 100vh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .tarjeta-formulario {
+    padding: 50px 26px;
+  }
+
+  .tarjeta-app {
+    padding: 18px 18px 40px;
+  }
+}
