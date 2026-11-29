@@ -7,7 +7,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 /**
  * Configuración de Spring MVC propia de AGI.
  * <p>
- * Rutas públicas: /login, /registro, /app (cliente móvil), /api (consultas) y /css.
+ * Rutas públicas: /login, /registro, /app (front-end React), /api (consultas y sesión) y /css.
  * Rutas protegidas: el panel y la administración de usuarios y guías.
  * </p>
  *
