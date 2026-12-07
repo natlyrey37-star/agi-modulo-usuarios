@@ -77,9 +77,13 @@ export function obtenerGuia(idGuia) {
 
 // ---------- Sesión ----------
 
-/** POST /api/autenticacion/ingresar: inicia sesión con correo y contraseña. */
-export function ingresar(correo, contrasena) {
-  return enviarJson("/autenticacion/ingresar", { correo, contrasena });
+/**
+ * POST /api/autenticacion/ingresar: inicia sesión. En AGI el usuario es el correo.
+ * El servicio responde { mensaje, usuario }; aquí solo se necesita el usuario.
+ */
+export async function ingresar(correo, contrasena) {
+  const respuesta = await enviarJson("/autenticacion/ingresar", { usuario: correo, contrasena });
+  return respuesta.usuario;
 }
 
 /** POST /api/autenticacion/registro: crea una cuenta nueva. */

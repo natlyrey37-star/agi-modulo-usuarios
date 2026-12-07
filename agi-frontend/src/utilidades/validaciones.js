@@ -60,6 +60,8 @@ export function validarRegistro(formulario) {
 
   if (!formulario.contrasena) {
     errores.contrasena = "Escriba una contraseña.";
+  } else if (!formulario.contrasena.trim()) {
+    errores.contrasena = "La contraseña no puede tener solo espacios.";
   } else if (formulario.contrasena.length < 6 || formulario.contrasena.length > 50) {
     errores.contrasena = "La contraseña debe tener entre 6 y 50 caracteres.";
   } else if (formulario.contrasena !== formulario.confirmarContrasena) {

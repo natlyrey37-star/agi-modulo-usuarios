@@ -1,6 +1,6 @@
-// Configuración de Vite para el front-end de AGI (versión 4.0)
+// Configuración de Vite (desarrollo y compilación) y de Vitest (pruebas) del front-end de AGI
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
@@ -17,5 +17,13 @@ export default defineConfig({
     // En desarrollo, las peticiones a /agi/api se envían al back-end de Spring Boot.
     // Así el navegador no bloquea las peticiones entre puertos distintos (CORS).
     proxy: { "/agi/api": "http://localhost:8080" },
+  },
+  test: {
+    // jsdom simula el navegador para poder dibujar los componentes sin abrir Chrome
+    environment: "jsdom",
+    setupFiles: "./src/pruebas/configuracion.js",
+    // Cada prueba empieza con las funciones simuladas limpias
+    restoreMocks: true,
+    unstubGlobals: true,
   },
 });

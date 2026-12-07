@@ -21,9 +21,10 @@ function PaginaLogin() {
   // Mensaje que llega desde otra pantalla (cuenta creada o sesión cerrada)
   const mensajeExito = ubicacion.state?.mensaje;
 
-  // Si ya hay una sesión iniciada, no tiene sentido mostrar el formulario
+  // Al iniciar sesión (o si ya estaba iniciada) se abre la pantalla que se había pedido,
+  // o el panel principal si la persona entró directo al inicio de sesión
   if (usuario) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={ubicacion.state?.desde ?? "/"} replace />;
   }
 
   const manejarEnvio = async (evento) => {
@@ -37,9 +38,8 @@ function PaginaLogin() {
 
     setEnviando(true);
     try {
+      // Si es correcto, cambia el usuario de la sesión y el <Navigate> de arriba cambia de pantalla
       await iniciarSesion(correo.trim(), contrasena);
-      // Vuelve a la pantalla que se había pedido, o al panel principal
-      navigate(ubicacion.state?.desde ?? "/", { replace: true, state: { recienIngresado: true } });
     } catch (error) {
       if (error.estado === 401) {
         // Credenciales incorrectas: pantalla de error del diseño, con botón Reintentar
