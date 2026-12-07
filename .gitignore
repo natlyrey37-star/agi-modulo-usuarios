@@ -1,7 +1,8 @@
 # Archivos que genera Maven al compilar
 target/
 
-# Archivos que genera VS Code (extensión de Java) al importar el proyecto
+# Configuración personal de VS Code y archivos que genera su extensión de Java
+.vscode/
 bin/
 .classpath
 .project
@@ -11,6 +12,11 @@ bin/
 # Configuración local con la clave de MySQL (no se sube)
 config/db.properties
 
-# Archivos del sistema operativo
+# Archivos del sistema operativo (macOS agrega __MACOSX y ._* al comprimir)
 .DS_Store
+._*
+__MACOSX/
 Thumbs.db
+
+# El enlace del repositorio va una sola vez, en la raíz del ZIP de la entrega
+enlace_repositorio.txt

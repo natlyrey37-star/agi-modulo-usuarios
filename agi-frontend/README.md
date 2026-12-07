@@ -1,4 +1,4 @@
-# AGI – Front-end en React (versión 4.0)
+# AGI – Front-end en React (versión 5.0)
 
 Aplicación que usa la persona adulta mayor: iniciar sesión, crear cuenta y seguir las guías paso a paso. Consume la API REST del back-end en Spring Boot (`/agi/api`).
 
@@ -45,9 +45,22 @@ npm install      instala las dependencias (una sola vez)
 npm run dev      servidor de desarrollo en http://localhost:5173/agi/app/
 npm run build    compila la app dentro de ../src/main/resources/static/app
 npm run lint     revisa el código
+npm test         ejecuta las 53 pruebas con Vitest y React Testing Library
 ```
 
 En desarrollo, Vite reenvía las peticiones de `/agi/api` al back-end en `http://localhost:8080`, por lo que Spring Boot debe estar encendido.
+
+## Pruebas
+
+Cada archivo `*.test.js` o `*.test.jsx` está junto al código que prueba. `src/pruebas/` tiene la configuración y las funciones de apoyo.
+
+| Archivo | Qué prueba |
+|---|---|
+| `utilidades/validaciones.test.js` | Reglas de los formularios |
+| `servicios/apiAgi.test.js` | Peticiones al servicio web y manejo de errores |
+| `componentes/*.test.jsx` | CampoTexto, TarjetaGuia y RutaProtegida |
+| `paginas/PaginaRegistro.test.jsx` | Formulario de registro completo |
+| `App.test.jsx` | Integración: ingresar, seguir una guía, filtrar y salir |
 
 ## Estándar de codificación
 

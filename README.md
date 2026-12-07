@@ -1,6 +1,6 @@
 # AGI – Asistente Guía Interactivo
 
-Módulo de **usuarios y guías paso a paso** del proyecto AGI, una aplicación que acompaña a las personas adultas mayores en el uso básico del celular. Desde la versión 3.0 está construido con el framework **Spring Boot** y guarda la información en la base de datos MySQL `agi`. Desde la versión 4.0, la aplicación que usa la persona adulta mayor tiene un **front-end en React**.
+Módulo de **usuarios y guías paso a paso** del proyecto AGI, una aplicación que acompaña a las personas adultas mayores en el uso básico del celular. Desde la versión 3.0 está construido con el framework **Spring Boot** y guarda la información en la base de datos MySQL `agi`. Desde la versión 4.0, la aplicación que usa la persona adulta mayor tiene un **front-end en React**. La versión 5.0 ofrece los **servicios web de registro e inicio de sesión**.
 
 Aprendiz: Andrea Nathaly Rey Castiblanco · SENA · Análisis y Desarrollo de Software · Ficha 3336213
 
@@ -13,6 +13,7 @@ Aprendiz: Andrea Nathaly Rey Castiblanco · SENA · Análisis y Desarrollo de So
 | 3.0 | `v3.0-spring` | Spring Boot: web con Thymeleaf, Spring Data JPA, API REST y cliente móvil | GA7-220501096-AA3-EV01 |
 | 3.1 | `v3.1-pruebas` | 58 pruebas automatizadas (JUnit 5, Mockito, MockMvc) y casos de prueba documentados | GA7-220501096-AA3-EV02 |
 | 4.0 | `v4.0-react` | Front-end en React (Vite + React Router) y API REST de sesión | GA7-220501096-AA4-EV03 |
+| 5.0 | `v5.0-servicios` | Servicios web de registro e inicio de sesión, y pruebas del front-end | GA7-220501096-AA5-EV01 |
 
 Las versiones anteriores se conservan en sus etiquetas: `git checkout v2.0-web`.
 
@@ -25,7 +26,8 @@ Las versiones anteriores se conservan en sus etiquetas: `git checkout v2.0-web`.
 - MySQL Server 8.0 + MySQL Connector/J (lo descarga Maven)
 - Spring Security Crypto (BCrypt) para cifrar contraseñas
 - React 19, React Router 8 y Vite para el front-end (versión 4.0)
-- Node.js 22 o superior, solo para modificar el front-end
+- Vitest y React Testing Library para probar el front-end (versión 5.0)
+- Node.js 22.22 o superior, solo para modificar o probar el front-end
 - Maven Wrapper (`mvnw`), Visual Studio Code, Git y GitHub
 
 ## Estructura
@@ -60,6 +62,7 @@ AGI_Modulo_Usuarios/
 src/test/java/co/edu/sena/agi/      pruebas automatizadas (dto, servicio, controlador, api)
 docs/pruebas/casos_de_prueba.md     historias de usuario y casos de prueba ejecutados
 docs/frontend/recorrido_navegacion.md  pruebas de navegación del front-end React
+docs/servicios-web/diseno_servicios_web.md  diseño de los servicios de registro e inicio de sesión
 ```
 
 ## Cómo ejecutarlo
@@ -74,7 +77,8 @@ Para generar el ejecutable independiente: `.\mvnw.cmd package` y luego `java -ja
 
 ## Pruebas
 
-- Automatizadas: `.\mvnw.cmd test` ejecuta 66 pruebas con JUnit 5, Mockito y MockMvc (58 de la versión 3.1 y 8 de la API de sesión de la versión 4.0). No necesitan MySQL: los repositorios se reemplazan por objetos simulados.
+- Back-end: `.\mvnw.cmd test` ejecuta 81 pruebas con JUnit, Mockito y MockMvc. No necesitan MySQL: los repositorios se reemplazan por objetos simulados.
+- Front-end: `cd agi-frontend`, `npm install` (una sola vez) y `npm test` ejecutan 53 pruebas con Vitest y React Testing Library. No necesitan el back-end: el servicio web se simula.
 - Funcionales y de validación: 47 casos documentados en `docs/pruebas/casos_de_prueba.md`, con las historias de usuario y sus criterios de aceptación.
 
 ## Rutas de la aplicación web
@@ -103,7 +107,27 @@ Para generar el ejecutable independiente: `.\mvnw.cmd package` y luego `java -ja
 | `/guias/{id}/pasos/{idPaso}` | POST | Actualizar paso |
 | `/guias/{id}/pasos/{idPaso}/eliminar` | POST | Eliminar paso |
 
-## API REST (la consume el front-end en React)
+## Servicios web (API REST)
+
+Diseño completo, con ejemplos y validaciones: `docs/servicios-web/diseno_servicios_web.md`.
+
+### Registro e inicio de sesión
+
+| URL | Recibe | Respuesta |
+|---|---|---|
+| `POST /agi/api/autenticacion/registro` | Datos de la cuenta | 201 «Registro satisfactorio», 400 con los errores de cada campo o 409 si la cédula o el correo ya existen |
+| `POST /agi/api/autenticacion/ingresar` | `{usuario, contrasena}` | 200 «Autenticación satisfactoria», 400 si faltan datos o 401 «Error en la autenticación» |
+| `GET /agi/api/autenticacion/sesion` | Cookie de sesión | Usuario conectado (401 si no hay sesión) |
+| `POST /agi/api/autenticacion/salir` | Cookie de sesión | Cierra la sesión (204) |
+
+Ejemplo desde PowerShell, con la aplicación encendida:
+
+```powershell
+$datos = '{"usuario": "admin@agi.com", "contrasena": "Agi2026*"}'
+Invoke-RestMethod -Method Post -ContentType "application/json" -Body $datos -Uri http://localhost:8080/agi/api/autenticacion/ingresar
+```
+
+### Guías y categorías
 
 | URL | Respuesta |
 |---|---|
@@ -111,10 +135,6 @@ Para generar el ejecutable independiente: `.\mvnw.cmd package` y luego `java -ja
 | `GET /agi/api/guias` | Catálogo de guías con el total de pasos |
 | `GET /agi/api/guias?categoria=N` | Guías de una categoría |
 | `GET /agi/api/guias/{id}` | Guía con sus pasos en orden (404 si no existe) |
-| `POST /agi/api/autenticacion/ingresar` | Inicia sesión con `{correo, contrasena}` (401 si no coinciden) |
-| `POST /agi/api/autenticacion/registro` | Crea una cuenta (400 con los errores de cada campo) |
-| `GET /agi/api/autenticacion/sesion` | Usuario conectado (401 si no hay sesión) |
-| `POST /agi/api/autenticacion/salir` | Cierra la sesión (204) |
 
 Los errores se responden con el formato estándar ProblemDetail (RFC 9457).
 

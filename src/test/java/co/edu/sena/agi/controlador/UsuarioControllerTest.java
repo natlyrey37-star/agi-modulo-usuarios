@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import co.edu.sena.agi.dto.UsuarioFormulario;
 import co.edu.sena.agi.excepcion.DatoDuplicadoException;
 import co.edu.sena.agi.servicio.UsuarioService;
+import co.edu.sena.agi.servicio.ValidadorUsuario;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,7 +44,7 @@ class UsuarioControllerTest {
     @BeforeEach
     void prepararMockMvc() {
         usuarioService = mock(UsuarioService.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(new UsuarioController(usuarioService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new UsuarioController(usuarioService, new ValidadorUsuario()))
                 .setControllerAdvice(new DatosComunesAdvice())
                 .setViewResolvers(VistaVacia.crearResolutor())
                 .build();
