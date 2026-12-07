@@ -6,6 +6,7 @@ import co.edu.sena.agi.dto.UsuarioSesion;
 import co.edu.sena.agi.excepcion.DatoDuplicadoException;
 import co.edu.sena.agi.modelo.Usuario;
 import co.edu.sena.agi.servicio.UsuarioService;
+import co.edu.sena.agi.servicio.ValidadorUsuario;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -47,15 +48,16 @@ public class UsuarioController {
     private static final String MODO_NUEVO = "nuevo";
     private static final String MODO_EDICION = "edicion";
 
-    private static final LocalDate FECHA_MINIMA_NACIMIENTO = LocalDate.of(1900, 1, 1);
-
     private final UsuarioService usuarioService;
+    private final ValidadorUsuario validadorUsuario;
 
     /**
-     * @param usuarioService servicio con las reglas de negocio de usuarios
+     * @param usuarioService   servicio con las reglas de negocio de usuarios
+     * @param validadorUsuario reglas de validación que dependen de varios campos
      */
-    public UsuarioController(UsuarioService usuarioService) {
+    public UsuarioController(UsuarioService usuarioService, ValidadorUsuario validadorUsuario) {
         this.usuarioService = usuarioService;
+        this.validadorUsuario = validadorUsuario;
     }
 
     // =================================================================
@@ -139,7 +141,7 @@ public class UsuarioController {
                                     BindingResult resultado, Model model,
                                     HttpServletRequest request, RedirectAttributes redirect) {
         formulario.setIdUsuario(idUsuario);
-        validarReglasAdicionales(formulario, resultado, false);
+        validadorUsuario.validar(formulario, resultado, false);
         if (!resultado.hasErrors()) {
             try {
                 Usuario usuario = usuarioService.actualizarUsuario(idUsuario, formulario);
@@ -181,7 +183,7 @@ public class UsuarioController {
      * @return true si quedó guardado; false si hay errores para mostrar en el formulario
      */
     private boolean guardarUsuarioNuevo(UsuarioFormulario formulario, BindingResult resultado) {
-        validarReglasAdicionales(formulario, resultado, true);
+        validadorUsuario.validar(formulario, resultado, true);
         if (resultado.hasErrors()) {
             return false;
         }
@@ -191,21 +193,6 @@ public class UsuarioController {
         } catch (DatoDuplicadoException excepcion) {
             resultado.rejectValue(excepcion.getCampo(), "duplicado", excepcion.getMessage());
             return false;
-        }
-    }
-
-    /** Reglas que dependen de varios campos o del modo del formulario. */
-    private void validarReglasAdicionales(UsuarioFormulario formulario, BindingResult resultado,
-                                          boolean esRegistro) {
-        if (esRegistro && !formulario.tieneContrasena()) {
-            resultado.rejectValue("contrasena", "requerida", "Escriba una contraseña.");
-        }
-        if (formulario.tieneContrasena() && !formulario.getContrasena().equals(formulario.getConfirmarContrasena())) {
-            resultado.rejectValue("confirmarContrasena", "diferente", "Las contraseñas no coinciden.");
-        }
-        LocalDate fechaNacimiento = formulario.getFechaNacimiento();
-        if (fechaNacimiento != null && fechaNacimiento.isBefore(FECHA_MINIMA_NACIMIENTO)) {
-            resultado.rejectValue("fechaNacimiento", "minima", "La fecha de nacimiento no puede ser anterior a 1900.");
         }
     }
 

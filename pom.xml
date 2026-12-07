@@ -19,7 +19,7 @@
 
     <groupId>co.edu.sena</groupId>
     <artifactId>agi</artifactId>
-    <version>4.0.0</version>
+    <version>5.0.0</version>
     <name>AGI - Asistente Guia Interactivo</name>
     <description>Módulo de usuarios y guías paso a paso de AGI, construido con Spring Boot</description>
 
