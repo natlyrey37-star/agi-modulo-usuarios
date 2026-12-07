@@ -18,7 +18,7 @@
 
     <div class="acciones-formulario">
       <a class="boton boton-secundario" th:href="@{/guias/{id}/editar(id=${guia.idGuia})}">Editar guía</a>
-      <a class="boton boton-secundario" th:href="@{/app/index.html}">Ver en la app móvil</a>
+      <a class="boton boton-secundario" th:href="@{/app/guias/{id}(id=${guia.idGuia})}">Ver en la app (React)</a>
     </div>
 
     <h2 class="subtitulo-seccion">Pasos de la guía</h2>
