@@ -13,9 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Reglas de negocio del módulo de guías: CRUD de la tabla guia y consultas
  * que usa la API REST de la aplicación móvil.
+ * Versión 6.0: métodos que devuelven el formato de la API para el servicio web de guías.
  *
  * @author Andrea Nathaly Rey Castiblanco
- * @version 3.0
+ * @version 6.0
  */
 @Service
 @Transactional(readOnly = true)
@@ -125,6 +126,30 @@ public class GuiaService {
      */
     public GuiaDetalleDto obtenerDetalleGuia(Integer idGuia) {
         return GuiaDetalleDto.desdeEntidad(buscarGuiaPorId(idGuia));
+    }
+
+    /**
+     * Registra una guía y la devuelve en el formato de la API (servicio web de guías).
+     *
+     * @param formulario datos ya validados
+     * @return guía creada, todavía sin pasos
+     */
+    @Transactional
+    public GuiaDetalleDto registrarGuiaParaApi(GuiaFormulario formulario) {
+        return GuiaDetalleDto.desdeEntidad(registrarGuia(formulario));
+    }
+
+    /**
+     * Actualiza una guía y la devuelve con sus pasos. La conversión se hace dentro de la
+     * transacción porque los pasos se leen de la base de datos solo cuando se necesitan.
+     *
+     * @param idGuia     id de la guía
+     * @param formulario datos ya validados
+     * @return guía actualizada con sus pasos
+     */
+    @Transactional
+    public GuiaDetalleDto actualizarGuiaParaApi(Integer idGuia, GuiaFormulario formulario) {
+        return GuiaDetalleDto.desdeEntidad(actualizarGuia(idGuia, formulario));
     }
 
     /** Pasa los datos del formulario a la entidad. La descripción vacía se guarda como NULL. */

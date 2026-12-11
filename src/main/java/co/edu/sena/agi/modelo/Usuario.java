@@ -11,9 +11,10 @@ import java.time.LocalDate;
 /**
  * Entidad JPA que representa a una persona registrada en AGI.
  * Cada atributo se mapea con una columna de la tabla {@code usuario}.
+ * Desde la versión 6.0 cada cuenta tiene un rol: administrador o usuario (ver {@link RolUsuario}).
  *
  * @author Andrea Nathaly Rey Castiblanco
- * @version 3.0
+ * @version 6.0
  */
 @Entity
 @Table(name = "usuario")
@@ -43,6 +44,10 @@ public class Usuario {
 
     @Column(name = "fecha_nacimiento", nullable = false)
     private LocalDate fechaNacimiento;
+
+    /** Rol de la cuenta: "administrador" gestiona el contenido; "usuario" recorre las guías. */
+    @Column(name = "rol", nullable = false, length = 20)
+    private String rol = RolUsuario.USUARIO;
 
     /** Constructor vacío que exige JPA para crear la entidad al leer la base de datos. */
     public Usuario() {
@@ -102,6 +107,21 @@ public class Usuario {
 
     public void setFechaNacimiento(LocalDate fechaNacimiento) {
         this.fechaNacimiento = fechaNacimiento;
+    }
+
+    public String getRol() {
+        return rol;
+    }
+
+    public void setRol(String rol) {
+        this.rol = rol;
+    }
+
+    /**
+     * @return true si la cuenta tiene el rol de administrador
+     */
+    public boolean esAdministrador() {
+        return RolUsuario.ADMINISTRADOR.equals(rol);
     }
 
     /**

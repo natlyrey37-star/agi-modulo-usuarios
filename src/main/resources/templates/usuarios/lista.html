@@ -34,12 +34,13 @@
           <th>Cédula</th>
           <th>Correo</th>
           <th>Nacimiento</th>
+          <th>Rol</th>
           <th>Acciones</th>
         </tr>
       </thead>
       <tbody>
         <tr th:if="${#lists.isEmpty(usuarios)}">
-          <td class="tabla-vacia" colspan="6">No hay usuarios para mostrar.</td>
+          <td class="tabla-vacia" colspan="7">No hay usuarios para mostrar.</td>
         </tr>
         <tr th:each="usuario : ${usuarios}">
           <td th:text="${usuario.idUsuario}">1</td>
@@ -47,6 +48,7 @@
           <td th:text="${usuario.cedula}">1000000000</td>
           <td th:text="${usuario.correo}">correo@ejemplo.com</td>
           <td th:text="${#temporals.format(usuario.fechaNacimiento, 'dd/MM/yyyy')}">01/01/1960</td>
+          <td th:text="${usuario.rol}">usuario</td>
           <td>
             <div class="celda-acciones">
               <a class="boton boton-secundario boton-pequeno"

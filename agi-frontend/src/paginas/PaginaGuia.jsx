@@ -1,6 +1,8 @@
 // Recorrido de una guía, un paso a la vez (HU-10).
 // Una sola pantalla sirve para todas las guías: se llena con los datos de la API.
-import { useState } from "react";
+// Versión 6.0: guarda el avance con el servicio web de progreso (en curso al abrir,
+// completada al terminar).
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import BarraProgreso from "../componentes/BarraProgreso";
 import BotonApp from "../componentes/BotonApp";
@@ -11,7 +13,22 @@ import MensajeFelicitacion from "../componentes/MensajeFelicitacion";
 import NavegacionPasos from "../componentes/NavegacionPasos";
 import TarjetaPaso from "../componentes/TarjetaPaso";
 import { useConsultaApi } from "../hooks/useConsultaApi";
-import { obtenerGuia } from "../servicios/apiAgi";
+import { obtenerGuia, obtenerProgresoGuia, registrarAvance } from "../servicios/apiAgi";
+
+/**
+ * Marca la guía "en curso" al abrirla. Si la persona ya la había completado y la repasa,
+ * se conserva "completada". Los errores no interrumpen la guía: el avance es un extra.
+ */
+async function marcarGuiaEnCurso(idGuia) {
+  try {
+    const avance = await obtenerProgresoGuia(idGuia);
+    if (avance?.estado !== "completada") {
+      await registrarAvance(idGuia, "en curso");
+    }
+  } catch {
+    // Sin conexión con el servicio de progreso: la persona puede seguir la guía igual
+  }
+}
 import { obtenerColoresCategoria } from "../utilidades/coloresCategoria";
 
 function PaginaGuia() {
@@ -20,6 +37,14 @@ function PaginaGuia() {
   const { datos: guia, cargando, error } = useConsultaApi(() => obtenerGuia(idGuia), [idGuia]);
   const [indicePaso, setIndicePaso] = useState(0);
   const [terminada, setTerminada] = useState(false);
+
+  // Cuando la guía tiene pasos, se registra que la persona la empezó
+  const idGuiaCargada = guia && guia.pasos.length > 0 ? guia.idGuia : null;
+  useEffect(() => {
+    if (idGuiaCargada !== null) {
+      marcarGuiaEnCurso(idGuiaCargada);
+    }
+  }, [idGuiaCargada]);
 
   const volverAlPanel = () => navigate("/");
 
@@ -49,7 +74,13 @@ function PaginaGuia() {
     const totalPasos = guia.pasos.length;
     const esUltimo = indicePaso === totalPasos - 1;
 
-    const avanzar = () => (esUltimo ? setTerminada(true) : setIndicePaso(indicePaso + 1));
+    const terminarGuia = () => {
+      setTerminada(true);
+      registrarAvance(guia.idGuia, "completada").catch(() => {
+        // Si falla, la felicitación se muestra igual; el avance se guardará la próxima vez
+      });
+    };
+    const avanzar = () => (esUltimo ? terminarGuia() : setIndicePaso(indicePaso + 1));
     const retroceder = () => setIndicePaso(Math.max(indicePaso - 1, 0));
 
     contenido = terminada ? (

@@ -1,7 +1,13 @@
 -- =============================================================
 -- Proyecto AGI - Asistente Guía Interactivo
--- Script de la base de datos "agi" (MySQL 8.0) - versión 3.0
--- Evidencia GA7-220501096-AA3-EV01 - Codificación de módulos del software
+-- Script de la base de datos "agi" (MySQL 8.0) - versión 6.0
+-- Evidencia GA7-220501096-AA5-EV03 - Diseño y desarrollo de servicios web
+--
+-- Cambios de la versión 6.0 (servicios web del proyecto):
+--   * usuario.rol: administrador o usuario (permisos de la API)
+--   * categoria: el nombre no se repite (uq_categoria_nombre)
+--   * progreso: un solo registro por persona y guía (uq_progreso_usuario_guia)
+-- Si ya tiene datos que quiere conservar, ejecute db/actualizar_v6.sql en lugar de este script.
 --
 -- Estructura tomada de la evidencia GA6-220501096-AA2-EV02.
 -- Ejecutar completo en MySQL Workbench (rayo "Execute") antes de
@@ -27,9 +33,11 @@ CREATE TABLE usuario (
   correo           VARCHAR(100) NOT NULL,
   contrasena       VARCHAR(255) NOT NULL,
   fecha_nacimiento DATE         NOT NULL,
+  rol              VARCHAR(20)  NOT NULL DEFAULT 'usuario',
   CONSTRAINT pk_usuario PRIMARY KEY (id_usuario),
   CONSTRAINT uq_usuario_cedula UNIQUE (cedula),
-  CONSTRAINT uq_usuario_correo UNIQUE (correo)
+  CONSTRAINT uq_usuario_correo UNIQUE (correo),
+  CONSTRAINT chk_usuario_rol CHECK (rol IN ('administrador', 'usuario'))
 ) ENGINE = InnoDB;
 
 -- -------------------------------------------------------------
@@ -38,7 +46,8 @@ CREATE TABLE usuario (
 CREATE TABLE categoria (
   id_categoria     INT         NOT NULL AUTO_INCREMENT,
   nombre_categoria VARCHAR(60) NOT NULL,
-  CONSTRAINT pk_categoria PRIMARY KEY (id_categoria)
+  CONSTRAINT pk_categoria PRIMARY KEY (id_categoria),
+  CONSTRAINT uq_categoria_nombre UNIQUE (nombre_categoria)
 ) ENGINE = InnoDB;
 
 -- -------------------------------------------------------------
@@ -81,6 +90,7 @@ CREATE TABLE progreso (
   estado      VARCHAR(20) NOT NULL DEFAULT 'pendiente',
   fecha       DATE        NOT NULL,
   CONSTRAINT pk_progreso PRIMARY KEY (id_progreso),
+  CONSTRAINT uq_progreso_usuario_guia UNIQUE (id_usuario, id_guia),
   CONSTRAINT chk_progreso_estado
     CHECK (estado IN ('pendiente', 'en curso', 'completada')),
   CONSTRAINT fk_progreso_usuario FOREIGN KEY (id_usuario)
@@ -133,6 +143,18 @@ INSERT INTO paso (numero_paso, titulo_paso, instruccion, id_guia) VALUES
 
 -- Cuenta de administración para el primer inicio de sesión (nuevo en la versión 3.0)
 -- Correo: admin@agi.com   Contraseña: Agi2026*   (guardada con hash BCrypt)
-INSERT INTO usuario (nombres, apellidos, cedula, correo, contrasena, fecha_nacimiento) VALUES
+-- Desde la versión 6.0 tiene el rol administrador; las cuentas nuevas quedan como usuario.
+INSERT INTO usuario (nombres, apellidos, cedula, correo, contrasena, fecha_nacimiento, rol) VALUES
   ('Administrador', 'AGI', '1000000001', 'admin@agi.com',
-   '$2b$10$451EkyLezk6BVXSwq4u2bOTpd0h2Cd2yO.KRra27iKDcXnukoKXJe', '1990-01-01');
+   '$2b$10$451EkyLezk6BVXSwq4u2bOTpd0h2Cd2yO.KRra27iKDcXnukoKXJe', '1990-01-01', 'administrador');
+
+-- Cuenta de ejemplo con el rol usuario y su avance (nuevo en la versión 6.0)
+-- Correo: luis.moreno@correo.com   Contraseña: Luis2026
+INSERT INTO usuario (nombres, apellidos, cedula, correo, contrasena, fecha_nacimiento, rol) VALUES
+  ('Luis Alberto', 'Moreno', '19345678', 'luis.moreno@correo.com',
+   '$2b$10$bR7RlfuBXxtESeetUzqAqu5Q2LfqZ2yr/E3Q2p0HKfsriuu14ONJi', '1952-08-23', 'usuario');
+
+-- Luis ya terminó la guía de llamadas y va en la de fotos
+INSERT INTO progreso (id_usuario, id_guia, estado, fecha) VALUES
+  (2, 1, 'completada', '2026-12-01'),
+  (2, 2, 'en curso',   '2026-12-05');

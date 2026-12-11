@@ -1,10 +1,17 @@
-// Tarjeta de una guía del catálogo; el color depende de su categoría
+// Tarjeta de una guía del catálogo; el color depende de su categoría.
+// Desde la versión 6.0 muestra si la persona ya terminó la guía o si la tiene en curso.
 import { capitalizar, obtenerColoresCategoria } from "../utilidades/coloresCategoria";
 
-function TarjetaGuia({ guia, onEmpezar }) {
+const ETIQUETAS_ESTADO = {
+  completada: { texto: "✓ Completada", clase: "guide-estado-completada" },
+  "en curso": { texto: "En curso", clase: "guide-estado-en-curso" },
+};
+
+function TarjetaGuia({ guia, estado, onEmpezar }) {
   const color = obtenerColoresCategoria(guia.categoria);
   const sinPasos = guia.totalPasos === 0;
   const textoPasos = guia.totalPasos === 1 ? "1 paso" : `${guia.totalPasos} pasos`;
+  const etiquetaEstado = ETIQUETAS_ESTADO[estado];
 
   return (
     <button
@@ -22,6 +29,9 @@ function TarjetaGuia({ guia, onEmpezar }) {
         <span className="guide-info">
           {capitalizar(guia.categoria)} · {sinPasos ? "Próximamente" : textoPasos}
         </span>
+        {etiquetaEstado && (
+          <span className={`guide-estado ${etiquetaEstado.clase}`}>{etiquetaEstado.texto}</span>
+        )}
       </span>
       <span className="guide-arrow" style={{ color: color.principal }} aria-hidden="true">
         ›

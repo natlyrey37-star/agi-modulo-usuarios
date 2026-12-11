@@ -1,0 +1,866 @@
+openapi: 3.1.0
+info:
+  title: API de AGI – Asistente Guía Interactivo
+  version: 6.0.0
+  summary: Servicios web del proyecto AGI (usuarios, categorías, guías, pasos y progreso).
+  description: |
+    Servicios REST que usa el front-end en React de AGI y que puede consumir cualquier
+    aplicación móvil. Todas las peticiones y respuestas van en JSON.
+
+    **Permisos**
+    - *Público*: no hace falta iniciar sesión.
+    - *Sesión*: hay que iniciar sesión con `POST /autenticacion/ingresar` (cualquier rol).
+    - *Administrador*: hay que iniciar sesión con una cuenta de rol `administrador`.
+
+    La sesión viaja en la cookie `JSESSIONID`, que el servidor entrega al iniciar sesión.
+    En esta página basta con usar primero **POST /autenticacion/ingresar**: el navegador guarda
+    la cookie y la envía en las demás peticiones.
+
+    **Errores**: siempre con el formato ProblemDetail (RFC 9457). Cuando el problema está en
+    campos concretos, la respuesta trae además el objeto `errores` con un mensaje por campo.
+
+    Cuentas de prueba (script `db/agi_bd.sql`):
+    - Administrador: `admin@agi.com` / `Agi2026*`
+    - Usuario: `luis.moreno@correo.com` / `Luis2026`
+
+    Aprendiz: Andrea Nathaly Rey Castiblanco · SENA · ADSO · Ficha 3336213 ·
+    Evidencia GA7-220501096-AA5-EV03.
+servers:
+  - url: /agi/api
+    description: Mismo servidor que sirve esta página
+  - url: http://localhost:8080/agi/api
+    description: Equipo de desarrollo
+tags:
+  - name: Autenticación
+    description: Registro, inicio y cierre de sesión (versión 5.0).
+  - name: Usuarios
+    description: Administración de cuentas y roles. Solo administrador.
+  - name: Categorías
+    description: Tipos de guía. Consultar es público; cambiar es de administrador.
+  - name: Guías
+    description: Catálogo de guías. Consultar es público; cambiar es de administrador.
+  - name: Pasos
+    description: Pasos ordenados de cada guía. Consultar es público; cambiar es de administrador.
+  - name: Progreso
+    description: Avance de la persona conectada en cada guía. Exige sesión.
+
+paths:
+  /autenticacion/registro:
+    post:
+      tags: [Autenticación]
+      operationId: registrar
+      summary: Crear una cuenta (público)
+      description: Crea la cuenta con la contraseña cifrada en BCrypt. Siempre queda con el rol `usuario`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UsuarioFormulario' }
+            example:
+              nombres: Rosa Elena
+              apellidos: Pardo
+              cedula: '52123456'
+              correo: rosa.pardo@correo.com
+              fechaNacimiento: '1958-04-12'
+              contrasena: Rosa2026
+              confirmarContrasena: Rosa2026
+      responses:
+        '201':
+          description: Registro satisfactorio.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespuestaAutenticacion' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '409': { $ref: '#/components/responses/DatoRepetido' }
+
+  /autenticacion/ingresar:
+    post:
+      tags: [Autenticación]
+      operationId: ingresar
+      summary: Iniciar sesión (público)
+      description: Recibe un usuario (el correo) y una contraseña. Si son correctos crea la sesión.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credenciales' }
+            example: { usuario: admin@agi.com, contrasena: Agi2026* }
+      responses:
+        '200':
+          description: Autenticación satisfactoria. La respuesta trae la cookie JSESSIONID.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespuestaAutenticacion' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401':
+          description: Error en la autenticación (usuario o contraseña errados).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+
+  /autenticacion/sesion:
+    get:
+      tags: [Autenticación]
+      operationId: consultarSesion
+      summary: Usuario conectado (público)
+      responses:
+        '200':
+          description: Hay una sesión iniciada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UsuarioSesion' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+
+  /autenticacion/salir:
+    post:
+      tags: [Autenticación]
+      operationId: salir
+      summary: Cerrar sesión (público)
+      responses:
+        '204': { description: Sesión cerrada. }
+
+  /usuarios:
+    get:
+      tags: [Usuarios]
+      operationId: listarUsuarios
+      summary: Listar usuarios (administrador)
+      security: [{ cookieSesion: [] }]
+      responses:
+        '200':
+          description: Usuarios ordenados por id, sin contraseñas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+    post:
+      tags: [Usuarios]
+      operationId: crearUsuario
+      summary: Crear un usuario con su rol (administrador)
+      security: [{ cookieSesion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UsuarioFormulario' }
+            example:
+              nombres: Carmen
+              apellidos: Ruiz Peña
+              cedula: '41234567'
+              correo: carmen.ruiz@correo.com
+              fechaNacimiento: '1955-03-09'
+              contrasena: Carmen2026
+              confirmarContrasena: Carmen2026
+              rol: usuario
+      responses:
+        '201':
+          description: Usuario creado. El encabezado Location trae su dirección.
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '409': { $ref: '#/components/responses/DatoRepetido' }
+
+  /usuarios/{idUsuario}:
+    parameters:
+      - $ref: '#/components/parameters/idUsuario'
+    get:
+      tags: [Usuarios]
+      operationId: obtenerUsuario
+      summary: Consultar un usuario (administrador)
+      security: [{ cookieSesion: [] }]
+      responses:
+        '200':
+          description: El usuario.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    put:
+      tags: [Usuarios]
+      operationId: actualizarUsuario
+      summary: Actualizar datos y rol (administrador)
+      description: |
+        Si `contrasena` no se envía, se conserva la actual; si `rol` no se envía, también.
+        Reglas: nadie se quita a sí mismo el rol de administrador y AGI no se queda sin administradores (409).
+      security: [{ cookieSesion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UsuarioFormulario' }
+            example:
+              nombres: Luis Alberto
+              apellidos: Moreno
+              cedula: '19345678'
+              correo: luis.moreno@correo.com
+              fechaNacimiento: '1952-08-23'
+              rol: usuario
+      responses:
+        '200':
+          description: Usuario actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+    delete:
+      tags: [Usuarios]
+      operationId: eliminarUsuario
+      summary: Eliminar un usuario (administrador)
+      description: Borra también su avance (ON DELETE CASCADE). No se puede eliminar la propia cuenta (409).
+      security: [{ cookieSesion: [] }]
+      responses:
+        '204': { description: Usuario eliminado. }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /usuarios/{idUsuario}/progreso:
+    parameters:
+      - $ref: '#/components/parameters/idUsuario'
+    get:
+      tags: [Usuarios]
+      operationId: obtenerProgresoUsuario
+      summary: Avance de un usuario (administrador)
+      security: [{ cookieSesion: [] }]
+      responses:
+        '200':
+          description: Resumen y detalle del avance del usuario.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usuario: { $ref: '#/components/schemas/Usuario' }
+                  resumen: { $ref: '#/components/schemas/ResumenProgreso' }
+                  guias:
+                    type: array
+                    items: { $ref: '#/components/schemas/Progreso' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /categorias:
+    get:
+      tags: [Categorías]
+      operationId: listarCategorias
+      summary: Listar categorías (público)
+      responses:
+        '200':
+          description: Categorías en orden alfabético.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Categoria' }
+    post:
+      tags: [Categorías]
+      operationId: crearCategoria
+      summary: Crear una categoría (administrador)
+      description: El nombre se guarda en minúsculas y no se puede repetir.
+      security: [{ cookieSesion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoriaFormulario' }
+            example: { nombreCategoria: seguridad }
+      responses:
+        '201':
+          description: Categoría creada.
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Categoria' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '409': { $ref: '#/components/responses/DatoRepetido' }
+
+  /categorias/{idCategoria}:
+    parameters:
+      - $ref: '#/components/parameters/idCategoria'
+    get:
+      tags: [Categorías]
+      operationId: obtenerCategoria
+      summary: Consultar una categoría (público)
+      responses:
+        '200':
+          description: La categoría.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Categoria' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    put:
+      tags: [Categorías]
+      operationId: actualizarCategoria
+      summary: Cambiar el nombre (administrador)
+      security: [{ cookieSesion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoriaFormulario' }
+            example: { nombreCategoria: seguridad digital }
+      responses:
+        '200':
+          description: Categoría actualizada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Categoria' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/DatoRepetido' }
+    delete:
+      tags: [Categorías]
+      operationId: eliminarCategoria
+      summary: Eliminar una categoría sin guías (administrador)
+      security: [{ cookieSesion: [] }]
+      responses:
+        '204': { description: Categoría eliminada. }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /guias:
+    get:
+      tags: [Guías]
+      operationId: listarGuias
+      summary: Catálogo de guías (público)
+      parameters:
+        - name: categoria
+          in: query
+          required: false
+          description: Id de la categoría para filtrar.
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Guías ordenadas por id, con el total de pasos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/GuiaResumen' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+    post:
+      tags: [Guías]
+      operationId: crearGuia
+      summary: Crear una guía (administrador)
+      description: La guía se crea sin pasos; los pasos se agregan con POST /guias/{idGuia}/pasos.
+      security: [{ cookieSesion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GuiaFormulario' }
+            example:
+              titulo: Enviar un mensaje por WhatsApp
+              descripcion: Aprende a escribirle a un familiar.
+              idCategoria: 1
+      responses:
+        '201':
+          description: Guía creada.
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GuiaDetalle' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /guias/{idGuia}:
+    parameters:
+      - $ref: '#/components/parameters/idGuia'
+    get:
+      tags: [Guías]
+      operationId: obtenerGuia
+      summary: Guía con sus pasos en orden (público)
+      responses:
+        '200':
+          description: La guía con sus pasos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GuiaDetalle' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    put:
+      tags: [Guías]
+      operationId: actualizarGuia
+      summary: Actualizar una guía (administrador)
+      security: [{ cookieSesion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GuiaFormulario' }
+            example:
+              titulo: Enviar un mensaje de WhatsApp
+              descripcion: Aprende a escribir y enviar un mensaje.
+              idCategoria: 1
+      responses:
+        '200':
+          description: Guía actualizada con sus pasos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GuiaDetalle' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    delete:
+      tags: [Guías]
+      operationId: eliminarGuia
+      summary: Eliminar una guía (administrador)
+      description: La base de datos borra en cascada sus pasos y el avance de las personas.
+      security: [{ cookieSesion: [] }]
+      responses:
+        '204': { description: Guía eliminada. }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /guias/{idGuia}/pasos:
+    parameters:
+      - $ref: '#/components/parameters/idGuia'
+    get:
+      tags: [Pasos]
+      operationId: listarPasos
+      summary: Pasos de una guía (público)
+      responses:
+        '200':
+          description: Pasos ordenados por número.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Paso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    post:
+      tags: [Pasos]
+      operationId: crearPaso
+      summary: Agregar un paso (administrador)
+      description: En una misma guía no se repite el número de paso (409).
+      security: [{ cookieSesion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasoFormulario' }
+            example:
+              numeroPaso: 1
+              tituloPaso: Abra WhatsApp
+              instruccion: Busque el ícono verde con un teléfono blanco y tóquelo una vez.
+      responses:
+        '201':
+          description: Paso agregado.
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Paso' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/DatoRepetido' }
+
+  /guias/{idGuia}/pasos/{idPaso}:
+    parameters:
+      - $ref: '#/components/parameters/idGuia'
+      - $ref: '#/components/parameters/idPaso'
+    get:
+      tags: [Pasos]
+      operationId: obtenerPaso
+      summary: Consultar un paso (público)
+      responses:
+        '200':
+          description: El paso.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Paso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    put:
+      tags: [Pasos]
+      operationId: actualizarPaso
+      summary: Actualizar un paso (administrador)
+      security: [{ cookieSesion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasoFormulario' }
+            example:
+              numeroPaso: 1
+              tituloPaso: Abra la aplicación WhatsApp
+              instruccion: Toque una vez el ícono verde con un teléfono blanco.
+      responses:
+        '200':
+          description: Paso actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Paso' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/DatoRepetido' }
+    delete:
+      tags: [Pasos]
+      operationId: eliminarPaso
+      summary: Eliminar un paso (administrador)
+      security: [{ cookieSesion: [] }]
+      responses:
+        '204': { description: Paso eliminado. }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/AccesoDenegado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /progreso:
+    get:
+      tags: [Progreso]
+      operationId: listarProgreso
+      summary: Mi avance en cada guía (sesión)
+      security: [{ cookieSesion: [] }]
+      responses:
+        '200':
+          description: Avance de la persona conectada, del más reciente al más antiguo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Progreso' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+
+  /progreso/resumen:
+    get:
+      tags: [Progreso]
+      operationId: obtenerResumenProgreso
+      summary: Resumen de mi avance (sesión)
+      security: [{ cookieSesion: [] }]
+      responses:
+        '200':
+          description: Guías completadas, en curso y sin empezar, con el porcentaje.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResumenProgreso' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+
+  /progreso/guias/{idGuia}:
+    parameters:
+      - $ref: '#/components/parameters/idGuia'
+    get:
+      tags: [Progreso]
+      operationId: obtenerProgresoGuia
+      summary: Mi avance en una guía (sesión)
+      security: [{ cookieSesion: [] }]
+      responses:
+        '200':
+          description: Avance en la guía.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Progreso' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    put:
+      tags: [Progreso]
+      operationId: registrarAvance
+      summary: Guardar el estado de una guía (sesión)
+      description: Crea el registro la primera vez y luego lo actualiza (idempotente). La fecha es la de hoy.
+      security: [{ cookieSesion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProgresoFormulario' }
+            example: { estado: completada }
+      responses:
+        '200':
+          description: Avance guardado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Progreso' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '415': { $ref: '#/components/responses/FormatoNoSoportado' }
+    delete:
+      tags: [Progreso]
+      operationId: reiniciarProgreso
+      summary: Borrar mi avance para empezar de nuevo (sesión)
+      security: [{ cookieSesion: [] }]
+      responses:
+        '204': { description: Avance borrado. }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+components:
+  securitySchemes:
+    cookieSesion:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+      description: Cookie de sesión que entrega POST /autenticacion/ingresar.
+
+  parameters:
+    idUsuario:
+      name: idUsuario
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+      example: 2
+    idCategoria:
+      name: idCategoria
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+      example: 1
+    idGuia:
+      name: idGuia
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+      example: 1
+    idPaso:
+      name: idPaso
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+      example: 1
+
+  headers:
+    Location:
+      description: Dirección del recurso creado.
+      schema: { type: string, format: uri }
+
+  responses:
+    DatosInvalidos:
+      description: Datos inválidos, JSON mal escrito o parámetro con un tipo errado.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+          example:
+            type: about:blank
+            title: Datos inválidos
+            status: 400
+            detail: Revise los datos marcados.
+            instance: /agi/api/categorias
+            errores: { nombreCategoria: Escriba el nombre de la categoría. }
+    SinSesion:
+      description: El servicio exige sesión y no la hay.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+          example:
+            title: Sin sesión
+            status: 401
+            detail: Inicie sesión para usar este servicio.
+    AccesoDenegado:
+      description: La cuenta no tiene el rol administrador.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+          example:
+            title: Acceso denegado
+            status: 403
+            detail: Este servicio solo lo puede usar una cuenta de administrador.
+    NoEncontrado:
+      description: El recurso no existe.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+          example:
+            title: Recurso no encontrado
+            status: 404
+            detail: No existe una guía con el id 99.
+    DatoRepetido:
+      description: Un dato que debe ser único ya existe.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+          example:
+            title: Dato repetido
+            status: 409
+            detail: Ya existe un usuario registrado con ese correo.
+            errores: { correo: Ya existe un usuario registrado con ese correo. }
+    Conflicto:
+      description: La operación rompe una regla del negocio.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+          example:
+            title: Operación no permitida
+            status: 409
+            detail: No se puede eliminar la categoría porque tiene guías. Cambie primero la categoría de esas guías.
+    FormatoNoSoportado:
+      description: El cuerpo no se envió como application/json.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+
+  schemas:
+    Problema:
+      type: object
+      description: Error con el formato ProblemDetail (RFC 9457).
+      properties:
+        type: { type: string, example: about:blank }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        errores:
+          type: object
+          description: Un mensaje por campo con error.
+          additionalProperties: { type: string }
+
+    Credenciales:
+      type: object
+      required: [usuario, contrasena]
+      properties:
+        usuario: { type: string, maxLength: 100, description: Correo con el que se registró. }
+        contrasena: { type: string, maxLength: 50 }
+
+    UsuarioSesion:
+      type: object
+      properties:
+        idUsuario: { type: integer, example: 1 }
+        nombres: { type: string, example: Administrador }
+        correo: { type: string, example: admin@agi.com }
+        rol: { type: string, enum: [administrador, usuario] }
+
+    RespuestaAutenticacion:
+      type: object
+      properties:
+        mensaje: { type: string, example: Autenticación satisfactoria. }
+        usuario: { $ref: '#/components/schemas/UsuarioSesion' }
+
+    UsuarioFormulario:
+      type: object
+      required: [nombres, apellidos, cedula, correo, fechaNacimiento]
+      properties:
+        nombres: { type: string, maxLength: 60, description: Solo letras y espacios. }
+        apellidos: { type: string, maxLength: 60, description: Solo letras y espacios. }
+        cedula: { type: string, pattern: '^\d{6,15}$' }
+        correo: { type: string, maxLength: 100, format: email }
+        fechaNacimiento: { type: string, format: date, description: Desde 1900 y anterior a hoy. }
+        contrasena:
+          type: string
+          minLength: 6
+          maxLength: 50
+          description: Obligatoria al crear; al actualizar, si no se envía se conserva la actual.
+        confirmarContrasena: { type: string, description: Igual a contrasena. }
+        rol:
+          type: string
+          enum: [administrador, usuario]
+          description: Solo lo usa el servicio de administración de usuarios. El registro público lo ignora.
+
+    Usuario:
+      type: object
+      properties:
+        idUsuario: { type: integer, example: 2 }
+        nombres: { type: string, example: Luis Alberto }
+        apellidos: { type: string, example: Moreno }
+        cedula: { type: string, example: '19345678' }
+        correo: { type: string, example: luis.moreno@correo.com }
+        fechaNacimiento: { type: string, format: date, example: '1952-08-23' }
+        rol: { type: string, enum: [administrador, usuario] }
+
+    CategoriaFormulario:
+      type: object
+      required: [nombreCategoria]
+      properties:
+        nombreCategoria: { type: string, maxLength: 60, description: Solo letras y espacios. }
+
+    Categoria:
+      type: object
+      properties:
+        idCategoria: { type: integer, example: 1 }
+        nombreCategoria: { type: string, example: comunicación }
+
+    GuiaFormulario:
+      type: object
+      required: [titulo, idCategoria]
+      properties:
+        titulo: { type: string, maxLength: 100 }
+        descripcion: { type: string, maxLength: 255 }
+        idCategoria: { type: integer }
+
+    GuiaResumen:
+      type: object
+      properties:
+        idGuia: { type: integer, example: 1 }
+        titulo: { type: string, example: Hacer una llamada }
+        descripcion: { type: string, example: Aprende a marcar un número y llamar a un contacto. }
+        categoria: { type: string, example: comunicación }
+        totalPasos: { type: integer, example: 4 }
+
+    GuiaDetalle:
+      type: object
+      properties:
+        idGuia: { type: integer, example: 1 }
+        titulo: { type: string, example: Hacer una llamada }
+        descripcion: { type: string }
+        idCategoria: { type: integer, example: 1 }
+        categoria: { type: string, example: comunicación }
+        pasos:
+          type: array
+          items: { $ref: '#/components/schemas/Paso' }
+
+    PasoFormulario:
+      type: object
+      required: [numeroPaso, tituloPaso, instruccion]
+      properties:
+        numeroPaso: { type: integer, minimum: 1, maximum: 50 }
+        tituloPaso: { type: string, maxLength: 100 }
+        instruccion: { type: string, maxLength: 255 }
+
+    Paso:
+      type: object
+      properties:
+        idPaso: { type: integer, example: 1 }
+        numeroPaso: { type: integer, example: 1 }
+        tituloPaso: { type: string, example: Abra la aplicación Teléfono }
+        instruccion: { type: string }
+
+    ProgresoFormulario:
+      type: object
+      required: [estado]
+      properties:
+        estado: { type: string, enum: [pendiente, en curso, completada] }
+
+    Progreso:
+      type: object
+      properties:
+        idProgreso: { type: integer, example: 1 }
+        idGuia: { type: integer, example: 1 }
+        tituloGuia: { type: string, example: Hacer una llamada }
+        categoria: { type: string, example: comunicación }
+        estado: { type: string, enum: [pendiente, en curso, completada] }
+        fecha: { type: string, format: date, example: '2026-12-01' }
+
+    ResumenProgreso:
+      type: object
+      properties:
+        totalGuias: { type: integer, example: 3 }
+        completadas: { type: integer, example: 1 }
+        enCurso: { type: integer, example: 1 }
+        sinEmpezar: { type: integer, example: 1 }
+        porcentajeAvance: { type: integer, minimum: 0, maximum: 100, example: 33 }

@@ -9,13 +9,14 @@ import java.util.List;
  * @param idGuia      id de la guía
  * @param titulo      título de la guía
  * @param descripcion descripción breve
+ * @param idCategoria id de la categoría (para editar la guía)
  * @param categoria   nombre de la categoría
  * @param pasos       pasos ordenados por número
  * @author Andrea Nathaly Rey Castiblanco
- * @version 3.0
+ * @version 6.0
  */
 public record GuiaDetalleDto(Integer idGuia, String titulo, String descripcion,
-                             String categoria, List<PasoDto> pasos) {
+                             Integer idCategoria, String categoria, List<PasoDto> pasos) {
 
     /**
      * Convierte la entidad y sus pasos en el objeto que se envía como JSON.
@@ -28,6 +29,6 @@ public record GuiaDetalleDto(Integer idGuia, String titulo, String descripcion,
                 .map(PasoDto::desdeEntidad)
                 .toList();
         return new GuiaDetalleDto(guia.getIdGuia(), guia.getTitulo(), guia.getDescripcion(),
-                guia.getCategoria().getNombreCategoria(), pasos);
+                guia.getCategoria().getIdCategoria(), guia.getCategoria().getNombreCategoria(), pasos);
     }
 }

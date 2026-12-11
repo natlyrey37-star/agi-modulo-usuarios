@@ -1,20 +1,23 @@
 package co.edu.sena.agi.servicio;
 
+import co.edu.sena.agi.dto.PasoDto;
 import co.edu.sena.agi.dto.PasoFormulario;
 import co.edu.sena.agi.excepcion.DatoDuplicadoException;
 import co.edu.sena.agi.excepcion.RecursoNoEncontradoException;
 import co.edu.sena.agi.modelo.Guia;
 import co.edu.sena.agi.modelo.Paso;
 import co.edu.sena.agi.repositorio.PasoRepository;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Reglas de negocio de los pasos de cada guía.
  * Regla propia del módulo: dentro de una misma guía no se repite el número de paso.
+ * Versión 6.0: consultas en el formato de la API para el servicio web de pasos.
  *
  * @author Andrea Nathaly Rey Castiblanco
- * @version 3.0
+ * @version 6.0
  */
 @Service
 @Transactional(readOnly = true)
@@ -43,6 +46,32 @@ public class PasoService {
         return pasoRepository.findByIdPasoAndGuiaIdGuia(idPaso, idGuia)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "El paso solicitado no existe en esta guía."));
+    }
+
+    /**
+     * Pasos de una guía en el formato de la API.
+     *
+     * @param idGuia id de la guía
+     * @return pasos ordenados por número
+     * @throws RecursoNoEncontradoException si la guía no existe
+     */
+    public List<PasoDto> listarPasosParaApi(Integer idGuia) {
+        // Se busca la guía primero para responder 404 si no existe, en vez de una lista vacía
+        guiaService.buscarGuiaPorId(idGuia);
+        return pasoRepository.findByGuiaIdGuiaOrderByNumeroPasoAsc(idGuia).stream()
+                .map(PasoDto::desdeEntidad)
+                .toList();
+    }
+
+    /**
+     * Un paso de una guía en el formato de la API.
+     *
+     * @param idGuia id de la guía
+     * @param idPaso id del paso
+     * @return paso encontrado
+     */
+    public PasoDto obtenerPasoParaApi(Integer idGuia, Integer idPaso) {
+        return PasoDto.desdeEntidad(buscarPaso(idGuia, idPaso));
     }
 
     /**

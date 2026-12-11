@@ -27,4 +27,15 @@ describe("TarjetaGuia", () => {
     expect(screen.getByText(/Próximamente/)).toBeInTheDocument();
     expect(manejarInicio).not.toHaveBeenCalled();
   });
+
+  it("muestra si la persona ya completó la guía o si la tiene en curso", () => {
+    const { rerender } = render(<TarjetaGuia guia={GUIA} estado="completada" onEmpezar={() => {}} />);
+    expect(screen.getByText("✓ Completada")).toBeInTheDocument();
+
+    rerender(<TarjetaGuia guia={GUIA} estado="en curso" onEmpezar={() => {}} />);
+    expect(screen.getByText("En curso")).toBeInTheDocument();
+
+    rerender(<TarjetaGuia guia={GUIA} onEmpezar={() => {}} />);
+    expect(screen.queryByText("En curso")).not.toBeInTheDocument();
+  });
 });

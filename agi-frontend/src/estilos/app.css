@@ -427,6 +427,51 @@ body {
   line-height: 1;
 }
 
+/* Estado de la guía en la tarjeta (versión 6.0) */
+.guide-estado {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.guide-estado-completada {
+  background-color: var(--color-exito-fondo);
+  color: #146c54;
+}
+
+.guide-estado-en-curso {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+/* Resumen del avance en el panel (ResumenAvance, versión 6.0) */
+.resumen-avance {
+  margin-bottom: 22px;
+  padding: 16px 18px 4px;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+}
+
+.resumen-avance-titulo {
+  margin-bottom: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-texto);
+}
+
+.resumen-avance-texto {
+  margin-bottom: 12px;
+  font-size: 15px;
+  color: var(--color-texto-suave);
+}
+
+.resumen-avance-relleno {
+  background-color: var(--color-exito);
+}
+
 /* ---------- Guía paso a paso ---------- */
 .guide-title {
   margin-bottom: 20px;
