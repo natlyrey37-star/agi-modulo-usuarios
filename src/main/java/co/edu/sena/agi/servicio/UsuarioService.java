@@ -2,7 +2,9 @@ package co.edu.sena.agi.servicio;
 
 import co.edu.sena.agi.dto.UsuarioFormulario;
 import co.edu.sena.agi.excepcion.DatoDuplicadoException;
+import co.edu.sena.agi.excepcion.OperacionNoPermitidaException;
 import co.edu.sena.agi.excepcion.RecursoNoEncontradoException;
+import co.edu.sena.agi.modelo.RolUsuario;
 import co.edu.sena.agi.modelo.Usuario;
 import co.edu.sena.agi.repositorio.UsuarioRepository;
 import java.util.List;
@@ -19,9 +21,13 @@ import org.springframework.transaction.annotation.Transactional;
  * servicio, que valida los datos únicos y cifra la contraseña antes de guardar.
  * {@code @Transactional} hace que cada operación se ejecute en una transacción.
  * </p>
+ * <p>
+ * Versión 6.0: métodos de administración para el servicio web de usuarios, que permiten
+ * elegir el rol y protegen a AGI de quedarse sin administradores.
+ * </p>
  *
  * @author Andrea Nathaly Rey Castiblanco
- * @version 3.0
+ * @version 6.0
  */
 @Service
 @Transactional(readOnly = true)
@@ -80,6 +86,8 @@ public class UsuarioService {
 
     /**
      * Registra un usuario nuevo con la contraseña cifrada en BCrypt.
+     * Es el registro público (formulario web y servicio web de registro): la cuenta siempre
+     * queda con el rol "usuario", aunque el JSON traiga otro rol.
      *
      * @param formulario datos ya validados del formulario
      * @return usuario guardado, con el id que asignó MySQL
@@ -87,12 +95,74 @@ public class UsuarioService {
      */
     @Transactional
     public Usuario registrarUsuario(UsuarioFormulario formulario) {
-        validarDatosUnicos(formulario, null);
+        return guardarUsuarioNuevo(formulario, RolUsuario.USUARIO);
+    }
 
-        Usuario usuario = new Usuario();
-        copiarDatos(formulario, usuario);
-        usuario.setContrasena(contrasenaService.cifrarContrasena(formulario.getContrasena()));
-        return usuarioRepository.save(usuario);
+    /**
+     * Registra un usuario desde el servicio web de administración, con el rol que se indique.
+     *
+     * @param formulario datos ya validados; si no trae rol, se usa "usuario"
+     * @return usuario guardado
+     * @throws DatoDuplicadoException si la cédula o el correo ya existen
+     */
+    @Transactional
+    public Usuario registrarUsuarioAdministrado(UsuarioFormulario formulario) {
+        String rol = formulario.getRol() == null ? RolUsuario.USUARIO : formulario.getRol();
+        return guardarUsuarioNuevo(formulario, rol);
+    }
+
+    /**
+     * Actualiza un usuario desde el servicio web de administración. Además de los datos,
+     * puede cambiar el rol, con dos reglas:
+     * <ul>
+     *   <li>Quien está conectado no puede quitarse a sí mismo el rol de administrador.</li>
+     *   <li>AGI no puede quedarse sin ningún administrador.</li>
+     * </ul>
+     *
+     * @param idUsuario          id del usuario que se edita
+     * @param formulario         datos ya validados; si no trae rol, se conserva el actual
+     * @param idUsuarioConectado id de quien hace el cambio (sale de la sesión)
+     * @return usuario actualizado
+     * @throws OperacionNoPermitidaException si el cambio de rol rompe una de las reglas
+     */
+    @Transactional
+    public Usuario actualizarUsuarioAdministrado(Integer idUsuario, UsuarioFormulario formulario,
+                                                 Integer idUsuarioConectado) {
+        Usuario usuario = buscarUsuarioPorId(idUsuario);
+        String rolNuevo = formulario.getRol();
+        boolean pierdeAdministracion = usuario.esAdministrador() && RolUsuario.USUARIO.equals(rolNuevo);
+        if (pierdeAdministracion) {
+            if (idUsuario.equals(idUsuarioConectado)) {
+                throw new OperacionNoPermitidaException("No puede quitarse a sí mismo el rol de administrador.");
+            }
+            if (usuarioRepository.countByRol(RolUsuario.ADMINISTRADOR) <= 1) {
+                throw new OperacionNoPermitidaException("AGI debe tener al menos un administrador.");
+            }
+        }
+
+        Usuario actualizado = actualizarUsuario(idUsuario, formulario);
+        if (rolNuevo != null) {
+            actualizado.setRol(rolNuevo);
+            actualizado = usuarioRepository.save(actualizado);
+        }
+        return actualizado;
+    }
+
+    /**
+     * Elimina un usuario desde el servicio web de administración. A diferencia de la página
+     * web, la API no deja que el administrador conectado borre su propia cuenta.
+     *
+     * @param idUsuario          id del usuario que se elimina
+     * @param idUsuarioConectado id de quien hace la petición
+     * @throws OperacionNoPermitidaException si intenta eliminar su propia cuenta
+     */
+    @Transactional
+    public void eliminarUsuarioAdministrado(Integer idUsuario, Integer idUsuarioConectado) {
+        if (idUsuario.equals(idUsuarioConectado)) {
+            throw new OperacionNoPermitidaException(
+                    "No puede eliminar la cuenta con la que inició sesión.");
+        }
+        eliminarUsuario(idUsuario);
     }
 
     /**
@@ -148,6 +218,17 @@ public class UsuarioService {
             usuarioRepository.save(usuario);
         }
         return Optional.of(usuario);
+    }
+
+    /** Valida los datos únicos, cifra la contraseña y guarda la cuenta con el rol indicado. */
+    private Usuario guardarUsuarioNuevo(UsuarioFormulario formulario, String rol) {
+        validarDatosUnicos(formulario, null);
+
+        Usuario usuario = new Usuario();
+        copiarDatos(formulario, usuario);
+        usuario.setRol(rol);
+        usuario.setContrasena(contrasenaService.cifrarContrasena(formulario.getContrasena()));
+        return usuarioRepository.save(usuario);
     }
 
     /** Revisa que la cédula y el correo no pertenezcan a otra cuenta. */

@@ -13,7 +13,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
  * </p>
  *
  * @author Andrea Nathaly Rey Castiblanco
- * @version 3.0
+ * @version 6.0
  */
 public interface GuiaRepository extends JpaRepository<Guia, Integer> {
 
@@ -24,4 +24,7 @@ public interface GuiaRepository extends JpaRepository<Guia, Integer> {
     /** Guías de una sola categoría (filtro del listado y de la API). */
     @EntityGraph(attributePaths = "categoria")
     List<Guia> findByCategoriaIdCategoriaOrderByIdGuiaAsc(Integer idCategoria);
+
+    /** Indica si la categoría tiene guías (no se puede eliminar mientras las tenga). */
+    boolean existsByCategoriaIdCategoria(Integer idCategoria);
 }

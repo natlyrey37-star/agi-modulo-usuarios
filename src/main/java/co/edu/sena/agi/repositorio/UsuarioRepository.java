@@ -14,7 +14,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
  * </p>
  *
  * @author Andrea Nathaly Rey Castiblanco
- * @version 3.0
+ * @version 6.0
  */
 public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
 
@@ -35,4 +35,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
 
     /** Indica si otra cuenta, distinta de la que se edita, ya tiene el correo. */
     boolean existsByCorreoAndIdUsuarioNot(String correo, Integer idUsuario);
+
+    /** Cuenta las cuentas que tienen un rol (para no dejar la aplicación sin administradores). */
+    long countByRol(String rol);
 }

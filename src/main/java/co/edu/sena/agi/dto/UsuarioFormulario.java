@@ -19,7 +19,7 @@ import org.springframework.format.annotation.DateTimeFormat;
  * </p>
  *
  * @author Andrea Nathaly Rey Castiblanco
- * @version 3.0
+ * @version 6.0
  */
 public class UsuarioFormulario {
 
@@ -59,6 +59,13 @@ public class UsuarioFormulario {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate fechaNacimiento;
 
+    /**
+     * Rol de la cuenta (versión 6.0). Solo lo tiene en cuenta el servicio web de administración
+     * de usuarios; el registro público siempre crea cuentas con el rol "usuario".
+     */
+    @Pattern(regexp = "^(administrador|usuario)$", message = "El rol debe ser administrador o usuario.")
+    private String rol;
+
     /** Constructor vacío que usa Spring para llenar el objeto con los datos del formulario. */
     public UsuarioFormulario() {
     }
@@ -78,6 +85,7 @@ public class UsuarioFormulario {
         formulario.setCedula(usuario.getCedula());
         formulario.setCorreo(usuario.getCorreo());
         formulario.setFechaNacimiento(usuario.getFechaNacimiento());
+        formulario.setRol(usuario.getRol());
         return formulario;
     }
 
@@ -152,5 +160,13 @@ public class UsuarioFormulario {
 
     public void setFechaNacimiento(LocalDate fechaNacimiento) {
         this.fechaNacimiento = fechaNacimiento;
+    }
+
+    public String getRol() {
+        return rol;
+    }
+
+    public void setRol(String rol) {
+        this.rol = rol;
     }
 }
