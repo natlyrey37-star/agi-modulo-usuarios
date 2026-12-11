@@ -20,7 +20,7 @@ Las versiones anteriores se conservan en sus etiquetas: `git checkout v2.0-web`.
 
 ## Tecnologías
 
-- Java 17 o superior (el equipo de desarrollo usa JDK 25)
+- Java 25 LTS (para compilar y ejecutar la aplicación)
 - Spring Boot 4.1 (Spring MVC, Spring Data JPA con Hibernate, Bean Validation)
 - Thymeleaf para las vistas web
 - Tomcat embebido (no hay que instalar Tomcat aparte)

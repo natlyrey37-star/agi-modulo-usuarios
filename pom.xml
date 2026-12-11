@@ -24,8 +24,8 @@
     <description>Módulo de usuarios y guías paso a paso de AGI, construido con Spring Boot</description>
 
     <properties>
-        <!-- Versión mínima de Java para compilar (funciona también con Java 21 y 25) -->
-        <java.version>17</java.version>
+        <!-- Versión LTS de Java usada para compilar y ejecutar -->
+        <java.version>25</java.version>
     </properties>
 
     <dependencies>
