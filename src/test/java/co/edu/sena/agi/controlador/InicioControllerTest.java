@@ -29,7 +29,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
  * Pruebas del inicio de sesión y de la protección de las rutas de administración.
  *
  * @author Andrea Nathaly Rey Castiblanco
- * @version 3.1
+ * @version 6.0
  */
 @DisplayName("Inicio de sesión y rutas protegidas")
 class InicioControllerTest {
@@ -94,12 +94,21 @@ class InicioControllerTest {
     }
 
     @Test
-    @DisplayName("El panel se abre cuando hay una sesión iniciada")
+    @DisplayName("El panel se abre cuando hay una sesión iniciada con el rol administrador")
     void panelConSesionSeMuestra() throws Exception {
-        UsuarioSesion usuarioSesion = new UsuarioSesion(3, "María José", "maria.gomez@correo.com");
+        UsuarioSesion usuarioSesion = new UsuarioSesion(1, "Administrador", "admin@agi.com", "administrador");
 
         mockMvc.perform(get("/panel").sessionAttr(SesionInterceptor.ATRIBUTO_USUARIO_SESION, usuarioSesion))
                 .andExpect(status().isOk())
                 .andExpect(view().name("panel"));
+    }
+
+    @Test
+    @DisplayName("Una cuenta con el rol usuario no entra a la administración: va a su aplicación")
+    void panelConRolUsuarioRedirigeALaAplicacion() throws Exception {
+        UsuarioSesion usuarioSesion = new UsuarioSesion(3, "María José", "maria.gomez@correo.com", "usuario");
+
+        mockMvc.perform(get("/panel").sessionAttr(SesionInterceptor.ATRIBUTO_USUARIO_SESION, usuarioSesion))
+                .andExpect(redirectedUrl("/app/"));
     }
 }

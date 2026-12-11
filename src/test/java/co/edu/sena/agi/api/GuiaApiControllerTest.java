@@ -58,9 +58,9 @@ class GuiaApiControllerTest {
     @DisplayName("GET /api/guias/4 devuelve la guía con sus pasos en orden")
     void obtenerGuiaConPasos() throws Exception {
         when(guiaService.obtenerDetalleGuia(4)).thenReturn(new GuiaDetalleDto(4, "Enviar un mensaje por WhatsApp",
-                "Aprende a escribir.", "comunicación", List.of(
-                        new PasoDto(1, "Abra WhatsApp", "Toque el ícono verde."),
-                        new PasoDto(2, "Elija el contacto", "Toque el nombre de la persona."))));
+                "Aprende a escribir.", 1, "comunicación", List.of(
+                        new PasoDto(13, 1, "Abra WhatsApp", "Toque el ícono verde."),
+                        new PasoDto(14, 2, "Elija el contacto", "Toque el nombre de la persona."))));
 
         mockMvc.perform(get("/api/guias/4").accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
