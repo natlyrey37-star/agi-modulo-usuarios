@@ -1,7 +1,15 @@
 // Pruebas de la comunicación con el servicio web (fetch simulado)
 import { describe, expect, it, vi } from "vitest";
 import { simularApi, USUARIO } from "../pruebas/utilidades";
-import { consultarSesion, ingresar, obtenerGuias, registrarUsuario, salir } from "./apiAgi";
+import {
+  consultarSesion,
+  ingresar,
+  obtenerGuias,
+  obtenerProgresoGuia,
+  registrarAvance,
+  registrarUsuario,
+  salir,
+} from "./apiAgi";
 
 const URL_INGRESAR = "POST /agi/api/autenticacion/ingresar";
 const URL_REGISTRO = "POST /agi/api/autenticacion/registro";
@@ -69,5 +77,28 @@ describe("Sesión y conexión", () => {
     const fetchSimulado = simularApi({ "GET /agi/api/guias?categoria=2": { cuerpo: [] } });
     await obtenerGuias(2);
     expect(fetchSimulado).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Servicio de progreso (versión 6.0)", () => {
+  it("guarda el avance con PUT y el estado en JSON", async () => {
+    const avance = { idGuia: 2, estado: "completada" };
+    const fetchSimulado = simularApi({ "PUT /agi/api/progreso/guias/2": { cuerpo: avance } });
+
+    await expect(registrarAvance(2, "completada")).resolves.toEqual(avance);
+
+    const [, opciones] = fetchSimulado.mock.calls[0];
+    expect(opciones.method).toBe("PUT");
+    expect(JSON.parse(opciones.body)).toEqual({ estado: "completada" });
+  });
+
+  it("devuelve null si la persona todavía no ha abierto la guía (404)", async () => {
+    simularApi({ "GET /agi/api/progreso/guias/3": { estado: 404, cuerpo: { detail: "No hay avance." } } });
+    await expect(obtenerProgresoGuia(3)).resolves.toBeNull();
+  });
+
+  it("sin sesión el servicio de progreso responde 401", async () => {
+    simularApi({ "GET /agi/api/progreso/guias/3": { estado: 401, cuerpo: { detail: "Inicie sesión." } } });
+    await expect(obtenerProgresoGuia(3)).rejects.toMatchObject({ estado: 401 });
   });
 });

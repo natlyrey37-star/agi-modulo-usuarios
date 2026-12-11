@@ -26,6 +26,13 @@ const CATALOGO = {
   "GET /agi/api/guias": { cuerpo: [GUIA] },
   "GET /agi/api/guias?categoria=1": { cuerpo: [GUIA] },
   "GET /agi/api/guias/1": { cuerpo: GUIA },
+  // Servicio de progreso (versión 6.0)
+  "GET /agi/api/progreso": { cuerpo: [] },
+  "GET /agi/api/progreso/resumen": {
+    cuerpo: { totalGuias: 1, completadas: 0, enCurso: 0, sinEmpezar: 1, porcentajeAvance: 0 },
+  },
+  "GET /agi/api/progreso/guias/1": { estado: 404, cuerpo: { detail: "No hay avance registrado en la guía 1." } },
+  "PUT /agi/api/progreso/guias/1": { cuerpo: { idGuia: 1, estado: "en curso" } },
 };
 const INGRESO_CORRECTO = {
   "POST /agi/api/autenticacion/ingresar": {
@@ -91,8 +98,8 @@ describe("Inicio de sesión", () => {
 });
 
 describe("Uso de la aplicación con la sesión iniciada", () => {
-  it("recorre una guía hasta la felicitación", async () => {
-    simularApi({ ...CON_SESION, ...CATALOGO });
+  it("recorre una guía hasta la felicitación y guarda el avance", async () => {
+    const fetchSimulado = simularApi({ ...CON_SESION, ...CATALOGO });
     abrirEn("/");
     await userEvent.click(await screen.findByText("Hacer una llamada"));
 
@@ -102,6 +109,40 @@ describe("Uso de la aplicación con la sesión iniciada", () => {
     expect(screen.getByText("Marque el número")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Terminar" }));
     expect(screen.getByRole("heading", { name: "¡Lo logró!" })).toBeInTheDocument();
+
+    // Al abrir la guía queda "en curso" y al terminarla queda "completada"
+    const estadosEnviados = fetchSimulado.mock.calls
+      .filter(([url, opciones]) => url === "/agi/api/progreso/guias/1" && opciones.method === "PUT")
+      .map(([, opciones]) => JSON.parse(opciones.body).estado);
+    expect(estadosEnviados).toEqual(["en curso", "completada"]);
+  });
+
+  it("muestra el avance de la persona en el panel", async () => {
+    simularApi({
+      ...CON_SESION,
+      ...CATALOGO,
+      "GET /agi/api/progreso": { cuerpo: [{ idGuia: 1, estado: "completada" }] },
+      "GET /agi/api/progreso/resumen": {
+        cuerpo: { totalGuias: 1, completadas: 1, enCurso: 0, sinEmpezar: 0, porcentajeAvance: 100 },
+      },
+    });
+    abrirEn("/");
+
+    expect(await screen.findByRole("heading", { name: "Mi avance" })).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Avance total: 100 %" })).toBeInTheDocument();
+    expect(await screen.findByText("✓ Completada")).toBeInTheDocument();
+  });
+
+  it("si el servicio de progreso falla, el catálogo se sigue mostrando", async () => {
+    simularApi({
+      ...CON_SESION,
+      ...CATALOGO,
+      "GET /agi/api/progreso/resumen": { estado: 500, cuerpo: { detail: "Error interno." } },
+    });
+    abrirEn("/");
+
+    expect(await screen.findByText("Hacer una llamada")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Mi avance" })).not.toBeInTheDocument();
   });
 
   it("filtra las guías por categoría", async () => {

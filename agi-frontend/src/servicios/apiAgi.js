@@ -48,10 +48,10 @@ export async function consultarApi(ruta, opciones = {}) {
   return datos;
 }
 
-/** Envía un objeto como JSON con el método POST. */
-function enviarJson(ruta, cuerpo) {
+/** Envía un objeto como JSON; por defecto con el método POST. */
+function enviarJson(ruta, cuerpo, metodo = "POST") {
   return consultarApi(ruta, {
-    method: "POST",
+    method: metodo,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(cuerpo ?? {}),
   });
@@ -106,4 +106,36 @@ export async function consultarSesion() {
 /** POST /api/autenticacion/salir: cierra la sesión en el servidor. */
 export function salir() {
   return enviarJson("/autenticacion/salir");
+}
+
+// ---------- Progreso (versión 6.0) ----------
+
+/** GET /api/progreso: avance de la persona conectada en cada guía que ha abierto. */
+export function obtenerProgreso() {
+  return consultarApi("/progreso");
+}
+
+/** GET /api/progreso/resumen: guías completadas, en curso y sin empezar. */
+export function obtenerResumenProgreso() {
+  return consultarApi("/progreso/resumen");
+}
+
+/** GET /api/progreso/guias/{id}: avance en una guía, o null si todavía no la ha abierto (404). */
+export async function obtenerProgresoGuia(idGuia) {
+  try {
+    return await consultarApi(`/progreso/guias/${encodeURIComponent(idGuia)}`);
+  } catch (error) {
+    if (error.estado === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/**
+ * PUT /api/progreso/guias/{id}: guarda el estado de la guía ("en curso" o "completada").
+ * Se usa PUT porque repetir la petición deja el mismo resultado.
+ */
+export function registrarAvance(idGuia, estado) {
+  return enviarJson(`/progreso/guias/${encodeURIComponent(idGuia)}`, { estado }, "PUT");
 }
